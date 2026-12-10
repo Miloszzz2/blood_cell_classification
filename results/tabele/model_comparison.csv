@@ -1,0 +1,6 @@
+Model,Accuracy (%),Macro F1 (%),Precision Macro (%),Recall Macro (%)
+MobileNetV2 (AdamW),94.49,93.35,93.71,93.04
+SVM (RBF),89.72,88.66,87.88,89.61
+Random Forest (sklearn),86.27,85.48,84.74,86.46
+Random Forest (MyRF),85.83,85.13,86.16,84.31
+k-NN (MyKNN),82.89,82.3,82.87,81.83

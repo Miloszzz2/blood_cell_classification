@@ -1,0 +1,23 @@
+# Prywatne notatki i przewodniki
+OFFLINE_PRZEWODNIK.md
+PROJEKT_OBSIDIAN.md
+
+# Środowisko wirtualne i Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Surowe dane (obrazy z Kaggle) i duże pliki modeli
+data/raw/
+results/models/*.joblib
+results/models/*.pt
+results/models/*.pth
+
+# macOS
+.DS_Store
