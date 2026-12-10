@@ -1,7 +1,5 @@
 # Klasyfikacja Typów Leukocytów (PBC)
 
-Projekt badawczo-analityczny realizowany w ramach przedmiotu *„Języki programowania w analizie danych”*.
-
 Porównanie klasycznych metod uczenia maszynowego (ekstrakcja cech geometrycznych, barwnych i GLCM + k-NN, SVM, Random Forest) oraz sieci konwolucyjnej MobileNetV2 (transfer learning) na obrazach mikroskopowych 4 typów leukocytów:
 - Neutrofile (3 329 obrazów)
 - Eozynofile (3 117 obrazów)
