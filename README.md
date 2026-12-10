@@ -1,27 +1,107 @@
-# Klasyfikacja Typów Leukocytów (PBC)
+# Leukocyte Classification on the PBC Dataset
 
-Porównanie klasycznych metod uczenia maszynowego (ekstrakcja cech geometrycznych, barwnych i GLCM + k-NN, SVM, Random Forest) oraz sieci konwolucyjnej MobileNetV2 (transfer learning) na obrazach mikroskopowych 4 typów leukocytów:
-- Neutrofile (3 329 obrazów)
-- Eozynofile (3 117 obrazów)
-- Limfocyty (1 214 obrazów)
-- Monocyty (1 420 obrazów)
+Comparing classical machine learning on hand-crafted image features (k-NN, SVM, Random Forest) with a transfer-learned convolutional network (MobileNetV2) for classifying **4 types of white blood cells** in microscope images.
 
-## Struktura Katalogów
-- `data/` – dane wejściowe: `raw/`, `processed/` (train/val/test) oraz wygenerowane tabele cech `features/`.
-- `notebooks/` – zeszyty Jupyter do eksperymentów krok po kroku (01–06).
-- `src/` – moduły pomocnicze w Pythonie (`image_processing.py`, `feature_extraction.py`, `classical_models.py`, `deep_models.py`, `visualization.py`).
-- `results/` – wygenerowane wykresy 300 DPI, tabele z wynikami oraz zapisane modele.
-- `TODO.md` – interaktywna lista zadań krok po kroku z instrukcjami dla Ciebie.
+> [TODO] One or two sentences on why you did this, e.g. "Course project for *Języki programowania w analizie danych*, WMI UJ" and what you wanted to find out.
 
-## Szybki Start
-1. Aktywuj wirtualne środowisko:
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-2. Uruchom JupyterLab:
-   ```bash
-   jupyter lab
-   ```
-3. Otwórz `notebooks/01_analiza_danych.ipynb` i postępuj zgodnie z przewodnikiem w `TODO.md`.
+## Dataset
+
+[PBC blood cell image dataset on Kaggle](https://www.kaggle.com/datasets/unclesamulus/blood-cells-image-dataset). Four leukocyte classes are used:
+
+| Class | Images |
+|---|---|
+| Neutrophil | 3,329 |
+| Eosinophil | 3,117 |
+| Monocyte | 1,420 |
+| Lymphocyte | 1,214 |
+| **Total** | **9,080** |
+
+The data is split with stratification into **train 6,356 / validation 1,362 / test 1,362** (70/15/15, `random_state=42`). The split is saved in `data/processed/{train,val,test}.csv` so every notebook uses the same samples.
+
+## Approach
+
+Two pipelines are compared on the same split:
+
+1. **Hand-crafted features + classical models.** Otsu thresholding on the green channel segments the cell. From each image, 11 features are extracted:
+   - geometry: `area`, `perimeter`, `circularity`
+   - color: `mean_R`, `mean_G`, `mean_B`, `std_R`, `mean_H`, `mean_S`
+   - texture (GLCM): `glcm_contrast`, `glcm_homogeneity`
+
+   The features are standardized with a `StandardScaler` fitted on the training set only. The models are:
+   - **k-NN**: a from-scratch implementation (`MyKNN`) compared with scikit-learn's `KNeighborsClassifier`; `k` is chosen on the validation set
+   - **Random Forest**: a from-scratch decision tree and forest (`MyDecisionTree`, `MyRandomForest`) compared with scikit-learn's `RandomForestClassifier`
+   - **SVM**: RBF kernel, `class_weight='balanced'`; `C` is chosen on the validation set
+2. **MobileNetV2 (transfer learning, PyTorch).** ImageNet-pretrained weights, with the feature extractor frozen so only the new 4-class head is trained (5,124 of 2,228,996 parameters). Training uses 224×224 images, ImageNet normalization, augmentation on train (horizontal/vertical flip, rotation ±15°), `AdamW` (lr=1e-3, weight decay=1e-2), `CrossEntropyLoss`, and 8 epochs. The checkpoint with the best validation accuracy is kept.
+
+## Results (held-out test set, 1,362 images)
+
+| Model | Accuracy (%) | Macro F1 (%) | Precision Macro (%) | Recall Macro (%) |
+|---|---|---|---|---|
+| MobileNetV2 (AdamW) | **94.49** | **93.35** | 93.71 | 93.04 |
+| SVM (RBF) | 89.72 | 88.66 | 87.88 | 89.61 |
+| Random Forest (sklearn) | 86.27 | 85.48 | 84.74 | 86.46 |
+| Random Forest (MyRF) | 85.83 | 85.13 | 86.16 | 84.31 |
+| k-NN (MyKNN) | 82.89 | 82.30 | 82.87 | 81.83 |
+
+Source: `results/tabele/model_comparison.csv`. A majority-class baseline would score 36.64%.
+
+- `MyKNN` and scikit-learn k-NN agree on 98.53% of test predictions (82.89% vs 82.16%).
+- The from-scratch random forest (25 trees, depth 10) comes within 0.44 points of scikit-learn's (100 trees, depth 12).
+- MobileNetV2 made 75 errors on the test set, and SVM made 140.
+- Validation accuracy for MobileNetV2 went from 83.99% (epoch 1) to 95.45% (epoch 8). The learning curves show no overfitting.
+
+![Model accuracy comparison](results/wykresy/model_accuracy_comparison.png)
+![Confusion matrices](results/wykresy/confusion_matrices_comparison.png)
+![Learning curves](results/wykresy/learning_curves.png)
+![Random Forest feature importance](results/wykresy/feature_importance_rf.png)
+
+### Takeaways
+- [TODO] Answer the research questions P1–P5 from notebook 06: strongest features, geometry alone, color/GLCM, classical ML vs MobileNetV2, and the most-confused class pairs.
+
+## Project structure
+
+```
+data/
+  processed/      train/val/test split (file paths + labels)
+  features/       extracted 11-feature tables per split
+notebooks/
+  01_analiza_danych.ipynb            EDA, class balance, stratified split
+  02_ekstrakcja_cech.ipynb           Otsu segmentation, feature extraction
+  03_analiza_statystyczna_pca.ipynb  descriptive stats, Pearson correlation, PCA (2D)
+  04_klasyczne_modele.ipynb          MyKNN, MyRandomForest, sklearn RF, SVM
+  05_siec_neuronowa.ipynb            MobileNetV2 + AdamW
+  06_porownanie_wynikow.ipynb        test-set comparison, confusion matrices, error analysis
+src/
+  image_processing.py     image loading, Otsu nucleus segmentation
+  feature_extraction.py   geometry / color / GLCM features
+  classical_models.py     MyKNN, MyDecisionTree, MyRandomForest + sklearn wrappers
+  deep_models.py          PyTorch dataset, MobileNetV2, train/eval loops
+  visualization.py        plots (confusion matrices, PCA, feature importance, learning curves)
+scripts/
+  download_data.py        downloads the PBC dataset from Kaggle and copies the 4 classes to data/raw/
+results/
+  wykresy/  tabele/       plots (300 DPI) and the results table
+```
+
+## Getting started
+
+```bash
+git clone https://github.com/Miloszzz2/blood_cell_classification.git
+cd blood_cell_classification
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+python scripts/download_data.py   # needs Kaggle credentials for kagglehub
+jupyter lab                       # run notebooks 01 → 06 in order
+```
+
+## Tech stack
+
+Python 3.13 · NumPy · pandas · OpenCV · scikit-image · scikit-learn · PyTorch / torchvision · Matplotlib · seaborn
+
+## Limitations
+- [TODO] e.g. only 4 of the 8 PBC classes; the MobileNetV2 backbone is frozen (no fine-tuning); a single random split, with no cross-validation or confidence intervals.
+
+## License
+[TODO] Add a license (e.g. MIT).
