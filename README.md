@@ -2,7 +2,6 @@
 
 Comparing classical machine learning on hand-crafted image features (k-NN, SVM, Random Forest) with a transfer-learned convolutional network (MobileNetV2) for classifying **4 types of white blood cells** in microscope images.
 
-
 ## Dataset
 
 [PBC blood cell image dataset on Kaggle](https://www.kaggle.com/datasets/unclesamulus/blood-cells-image-dataset). Four leukocyte classes are used:
@@ -21,7 +20,7 @@ The data is split with stratification into **train 6,356 / validation 1,362 / te
 
 Two pipelines are compared on the same split:
 
-1. **Hand-crafted features + classical models.** Otsu thresholding on the green channel segments the cell. From each image, 11 features are extracted:
+1. **Hand-crafted features + classical models.** An Otsu threshold on the green channel builds a mask. The mask covers most of the cell, not only the nucleus. From each image, 11 features are extracted:
    - geometry: `area`, `perimeter`, `circularity`
    - color: `mean_R`, `mean_G`, `mean_B`, `std_R`, `mean_H`, `mean_S`
    - texture (GLCM): `glcm_contrast`, `glcm_homogeneity`
@@ -70,13 +69,13 @@ data/
   features/       extracted 11-feature tables per split
 notebooks/
   01_analiza_danych.ipynb            EDA, class balance, stratified split
-  02_ekstrakcja_cech.ipynb           Otsu segmentation, feature extraction
+  02_ekstrakcja_cech.ipynb           Otsu threshold, feature extraction
   03_analiza_statystyczna_pca.ipynb  descriptive stats, Pearson correlation, PCA (2D)
   04_klasyczne_modele.ipynb          MyKNN, MyRandomForest, sklearn RF, SVM
   05_siec_neuronowa.ipynb            MobileNetV2 + AdamW
   06_porownanie_wynikow.ipynb        test-set comparison, confusion matrices, error analysis
 src/
-  image_processing.py     image loading, Otsu nucleus segmentation
+  image_processing.py     image loading, Otsu threshold on the green channel
   feature_extraction.py   geometry / color / GLCM features
   classical_models.py     MyKNN, MyDecisionTree, MyRandomForest + sklearn wrappers
   deep_models.py          PyTorch dataset, MobileNetV2, train/eval loops
@@ -103,5 +102,17 @@ jupyter lab                       # run notebooks 01 → 06 in order
 ## Tech stack
 
 Python 3.13 · NumPy · pandas · OpenCV · scikit-image · scikit-learn · PyTorch / torchvision · Matplotlib · seaborn
+
+## Limitations
+
+- Only 4 white blood cell classes: neutrophil, eosinophil, monocyte, and lymphocyte.
+- MobileNetV2 is used with a frozen backbone. `notebooks/05_siec_neuronowa.ipynb` builds it with `freeze_extractor=True`, so only the new 4-class head is trained (5,124 of 2,228,996 parameters).
+- One stratified train/val/test split (`random_state=42`). No cross-validation.
+- `segment_nucleus` in `src/image_processing.py` is an Otsu threshold on the green channel. The mask covers most of the cell, not just the nucleus, so area and circularity describe the whole cell.
+- Some rows in `data/features/*.csv` have identical values for every feature and different file names: 4 pairs in train, 1 validation row that matches a train row, and 3 test rows that match train rows. One of those test matches has a different label (`EO_225902` eosinophil vs `BNE_191112` neutrophil). The images are not in the repo, so these are possible duplicates, not verified.
+
+## License
+
+MIT. Copyright (c) 2026 Miłosz. See [LICENSE](LICENSE).
 
 
